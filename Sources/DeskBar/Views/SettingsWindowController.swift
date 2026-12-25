@@ -1,13 +1,15 @@
 import AppKit
 
 class SettingsWindowController: NSWindowController {
+    static let contentSize = NSSize(width: 680, height: 560)
+
     convenience init(
         settings: TaskbarSettings,
         blacklistManager: BlacklistManager,
         pinnedAppManager: PinnedAppManager
     ) {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 660, height: 480),
+            contentRect: NSRect(origin: .zero, size: Self.contentSize),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false

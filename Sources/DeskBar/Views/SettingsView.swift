@@ -48,11 +48,14 @@ final class SettingsView: NSView {
     private let enableTrayIconHidingCheckbox = NSButton(checkboxWithTitle: "Hide selected tray app icons", target: nil, action: nil)
     private let showAllHiddenTrayAppsButton = NSButton(title: "Show All Hidden Apps", target: nil, action: nil)
     private let groupingModePopupButton = NSPopUpButton()
+    private let keepAppOrderCheckbox = NSButton(checkboxWithTitle: "Keep apps in a fixed order", target: nil, action: nil)
     private let dragReorderCheckbox = NSButton(checkboxWithTitle: "Drag reorder", target: nil, action: nil)
     private let middleClickClosesCheckbox = NSButton(checkboxWithTitle: "Middle-click closes", target: nil, action: nil)
     private let showOverFullscreenAppsCheckbox = NSButton(checkboxWithTitle: "Show over full-screen apps", target: nil, action: nil)
     private let showOnAllMonitorsCheckbox = NSButton(checkboxWithTitle: "Show on all monitors", target: nil, action: nil)
+    private let groupWindowsByScreenSideCheckbox = NSButton(checkboxWithTitle: "Group windows by screen side", target: nil, action: nil)
     private let flashAttentionIndicatorsCheckbox = NSButton(checkboxWithTitle: "Flash apps that want attention", target: nil, action: nil)
+    private let showUnreadCountsCheckbox = NSButton(checkboxWithTitle: "Show unread counts on app icons", target: nil, action: nil)
     private let showProgressIndicatorsCheckbox = NSButton(checkboxWithTitle: "Show app progress indicators", target: nil, action: nil)
     private let enableActivityModeCheckbox = NSButton(checkboxWithTitle: "Activity mode (hold Control for CPU/RAM)", target: nil, action: nil)
     private let showSystemResourceWidgetCheckbox = NSButton(checkboxWithTitle: "Show system resource widget", target: nil, action: nil)
@@ -161,13 +164,16 @@ final class SettingsView: NSView {
         behaviorTab.view = makeFormView(rows: [
             makeLabeledControlRow(label: "Hover delay", control: hoverDelaySlider),
             makeLabeledControlRow(label: "Window grouping", control: groupingModePopupButton),
+            makeCheckboxRow(keepAppOrderCheckbox),
             makeCheckboxRow(dragReorderCheckbox),
             makeCheckboxRow(middleClickClosesCheckbox),
             makeCheckboxRow(flashAttentionIndicatorsCheckbox),
+            makeCheckboxRow(showUnreadCountsCheckbox),
             makeCheckboxRow(showProgressIndicatorsCheckbox),
             makeCheckboxRow(enableActivityModeCheckbox),
             makeCheckboxRow(showOverFullscreenAppsCheckbox),
             makeCheckboxRow(showOnAllMonitorsCheckbox),
+            makeCheckboxRow(groupWindowsByScreenSideCheckbox),
             makeCheckboxRow(enableWindowSwitcherCheckbox),
             makeCheckboxRow(enableBareCommandLauncherCheckbox),
             makeLabeledControlRow(label: "Apps launcher shortcut", control: appsLauncherShortcutPopupButton)
@@ -373,6 +379,9 @@ final class SettingsView: NSView {
         groupingModePopupButton.target = self
         groupingModePopupButton.action = #selector(groupingModeChanged(_:))
 
+        keepAppOrderCheckbox.target = self
+        keepAppOrderCheckbox.action = #selector(keepAppOrderChanged(_:))
+
         dragReorderCheckbox.target = self
         dragReorderCheckbox.action = #selector(dragReorderChanged(_:))
 
@@ -382,8 +391,14 @@ final class SettingsView: NSView {
         showOverFullscreenAppsCheckbox.target = self
         showOverFullscreenAppsCheckbox.action = #selector(showOverFullscreenAppsChanged(_:))
 
+        groupWindowsByScreenSideCheckbox.target = self
+        groupWindowsByScreenSideCheckbox.action = #selector(groupWindowsByScreenSideChanged(_:))
+
         showOnAllMonitorsCheckbox.target = self
         showOnAllMonitorsCheckbox.action = #selector(showOnAllMonitorsChanged(_:))
+
+        showUnreadCountsCheckbox.target = self
+        showUnreadCountsCheckbox.action = #selector(showUnreadCountsChanged(_:))
 
         flashAttentionIndicatorsCheckbox.target = self
         flashAttentionIndicatorsCheckbox.action = #selector(flashAttentionIndicatorsChanged(_:))
@@ -580,6 +595,13 @@ final class SettingsView: NSView {
             }
             .store(in: &cancellables)
 
+        settings.$keepAppOrder
+            .receive(on: RunLoop.main)
+            .sink { [weak self] value in
+                self?.keepAppOrderCheckbox.state = value ? .on : .off
+            }
+            .store(in: &cancellables)
+
         settings.$dragReorder
             .receive(on: RunLoop.main)
             .sink { [weak self] value in
@@ -601,10 +623,24 @@ final class SettingsView: NSView {
             }
             .store(in: &cancellables)
 
+        settings.$groupWindowsByScreenSide
+            .receive(on: RunLoop.main)
+            .sink { [weak self] value in
+                self?.groupWindowsByScreenSideCheckbox.state = value ? .on : .off
+            }
+            .store(in: &cancellables)
+
         settings.$showOnAllMonitors
             .receive(on: RunLoop.main)
             .sink { [weak self] value in
                 self?.showOnAllMonitorsCheckbox.state = value ? .on : .off
+            }
+            .store(in: &cancellables)
+
+        settings.$showUnreadCounts
+            .receive(on: RunLoop.main)
+            .sink { [weak self] value in
+                self?.showUnreadCountsCheckbox.state = value ? .on : .off
             }
             .store(in: &cancellables)
 
@@ -1348,6 +1384,11 @@ final class SettingsView: NSView {
     }
 
     @objc
+    private func keepAppOrderChanged(_ sender: NSButton) {
+        settings.keepAppOrder = sender.state == .on
+    }
+
+    @objc
     private func dragReorderChanged(_ sender: NSButton) {
         settings.dragReorder = sender.state == .on
     }
@@ -1368,8 +1409,18 @@ final class SettingsView: NSView {
     }
 
     @objc
+    private func groupWindowsByScreenSideChanged(_ sender: NSButton) {
+        settings.groupWindowsByScreenSide = sender.state == .on
+    }
+
+    @objc
     private func flashAttentionIndicatorsChanged(_ sender: NSButton) {
         settings.flashAttentionIndicators = sender.state == .on
+    }
+
+    @objc
+    private func showUnreadCountsChanged(_ sender: NSButton) {
+        settings.showUnreadCounts = sender.state == .on
     }
 
     @objc

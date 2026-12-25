@@ -85,6 +85,22 @@ class TaskbarSettings: ObservableObject {
         didSet { defaults.set(groupingMode.rawValue, forKey: "groupingMode") }
     }
 
+    /// Keep every app in the slot it was last dragged to, across restarts. Off by default.
+    @Published var keepAppOrder: Bool {
+        didSet { defaults.set(keepAppOrder, forKey: "keepAppOrder") }
+    }
+
+    /// Read and written on every task zone rebuild, so it lives in the defaults
+    /// rather than in a published property.
+    var persistentAppOrder: PersistentAppOrder {
+        get { PersistentAppOrder(defaults: defaults) }
+        set { newValue.save(to: defaults) }
+    }
+
+    /// Sent after a drag changes `persistentAppOrder`, with the taskbar that
+    /// handled the drag, so the taskbars on other displays follow it.
+    let persistentAppOrderChangedByDrag = PassthroughSubject<ObjectIdentifier, Never>()
+
     @Published var dragReorder: Bool {
         didSet { defaults.set(dragReorder, forKey: "dragReorder") }
     }
@@ -116,6 +132,11 @@ class TaskbarSettings: ObservableObject {
 
     @Published var showOverFullScreenApps: Bool {
         didSet { defaults.set(showOverFullScreenApps, forKey: "showOverFullScreenApps") }
+    }
+
+    /// Draw the app's Dock badge text (such as an unread count) on its icons instead of a dot, and refresh badges every 5 seconds instead of 30. Off by default.
+    @Published var showUnreadCounts: Bool {
+        didSet { defaults.set(showUnreadCounts, forKey: "showUnreadCounts") }
     }
 
     @Published var flashAttentionIndicators: Bool {
@@ -186,6 +207,11 @@ class TaskbarSettings: ObservableObject {
         didSet { defaults.set(startAtLogin, forKey: "startAtLogin") }
     }
 
+    /// Put windows that fill the left or right half of the screen in their own taskbar groups. On by default.
+    @Published var groupWindowsByScreenSide: Bool {
+        didSet { defaults.set(groupWindowsByScreenSide, forKey: "groupWindowsByScreenSide") }
+    }
+
     @Published var showOnAllMonitors: Bool {
         didSet { defaults.set(showOnAllMonitors, forKey: "showOnAllMonitors") }
     }
@@ -246,6 +272,7 @@ class TaskbarSettings: ObservableObject {
         } else {
             groupingMode = .never
         }
+        keepAppOrder = defaults.object(forKey: "keepAppOrder") as? Bool ?? false
         dragReorder = defaults.object(forKey: "dragReorder") as? Bool ?? true
         middleClickCloses = defaults.object(forKey: "middleClickCloses") as? Bool ?? true
         thumbnailSize = defaults.object(forKey: "thumbnailSize") as? CGFloat ?? Self.defaultThumbnailSize
@@ -255,6 +282,7 @@ class TaskbarSettings: ObservableObject {
         dockMode = DockMode(rawValue: defaults.string(forKey: "dockMode") ?? "") ?? .independent
         showOverFullScreenApps = defaults.object(forKey: "showOverFullScreenApps") as? Bool ?? false
         flashAttentionIndicators = defaults.object(forKey: "flashAttentionIndicators") as? Bool ?? true
+        showUnreadCounts = defaults.object(forKey: "showUnreadCounts") as? Bool ?? false
         showProgressIndicators = defaults.object(forKey: "showProgressIndicators") as? Bool ?? true
         enableActivityMode = defaults.object(forKey: "enableActivityMode") as? Bool ?? true
         showSystemResourceWidget = defaults.object(forKey: "showSystemResourceWidget") as? Bool ?? true
@@ -279,6 +307,7 @@ class TaskbarSettings: ObservableObject {
         }
         startAtLogin = defaults.object(forKey: "startAtLogin") as? Bool ?? false
         showOnAllMonitors = defaults.object(forKey: "showOnAllMonitors") as? Bool ?? true
+        groupWindowsByScreenSide = defaults.object(forKey: "groupWindowsByScreenSide") as? Bool ?? true
         layoutMode = DeskBarLayoutMode(rawValue: defaults.string(forKey: "layoutMode") ?? "") ?? .fullWidth
         enableWindowSwitcher = defaults.object(forKey: "enableWindowSwitcher") as? Bool ?? false
         enableBareCommandLauncher = defaults.object(forKey: "enableBareCommandLauncher") as? Bool ?? false
