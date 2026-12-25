@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import UniformTypeIdentifiers
 
 final class SettingsView: NSView {
     private struct AppEntry {
@@ -47,6 +48,8 @@ final class SettingsView: NSView {
     private let hoverDelaySlider = NSSlider(value: 400, minValue: 100, maxValue: 1000, target: nil, action: nil)
     private let enableTrayIconHidingCheckbox = NSButton(checkboxWithTitle: "Hide selected tray app icons", target: nil, action: nil)
     private let showAllHiddenTrayAppsButton = NSButton(title: "Show All Hidden Apps", target: nil, action: nil)
+    private let routingPopup = NSPopUpButton()
+    private let routingExceptionsButton = NSButton(title: "Exceptions", target: nil, action: nil)
     private let groupingModePopupButton = NSPopUpButton()
     private let keepAppOrderCheckbox = NSButton(checkboxWithTitle: "Keep apps in a fixed order", target: nil, action: nil)
     private let dragReorderCheckbox = NSButton(checkboxWithTitle: "Drag reorder", target: nil, action: nil)
@@ -159,6 +162,14 @@ final class SettingsView: NSView {
 
         groupingModePopupButton.addItems(withTitles: ["Never", "Automatic", "Always"])
 
+        routingPopup.addItems(withTitles: DisplayRoutingMode.allCases.map(\.title))
+        routingPopup.identifier = NSUserInterfaceItemIdentifier("DeskBar.displayRoutingMode")
+        routingPopup.setAccessibilityLabel("Open apps on clicked display")
+        routingPopup.toolTip = "Use Rift to open or bring a window to the display where you click an app icon."
+        let routingRow = makeLabeledControlRow(label: "App placement", control: routingPopup)
+        routingExceptionsButton.bezelStyle = .rounded
+        routingExceptionsButton.toolTip = "Excluded apps keep their usual workspace rules."
+        routingRow.addArrangedSubview(routingExceptionsButton)
         let behaviorTab = NSTabViewItem(identifier: "behavior")
         behaviorTab.label = "Behavior"
         behaviorTab.view = makeFormView(rows: [
@@ -173,6 +184,7 @@ final class SettingsView: NSView {
             makeCheckboxRow(enableActivityModeCheckbox),
             makeCheckboxRow(showOverFullscreenAppsCheckbox),
             makeCheckboxRow(showOnAllMonitorsCheckbox),
+            routingRow,
             makeCheckboxRow(groupWindowsByScreenSideCheckbox),
             makeCheckboxRow(enableWindowSwitcherCheckbox),
             makeCheckboxRow(enableBareCommandLauncherCheckbox),
@@ -376,6 +388,10 @@ final class SettingsView: NSView {
         hoverDelaySlider.target = self
         hoverDelaySlider.action = #selector(hoverDelayChanged(_:))
 
+        routingPopup.target = self
+        routingPopup.action = #selector(routingModeChanged(_:))
+        routingExceptionsButton.target = self
+        routingExceptionsButton.action = #selector(showRoutingExceptions(_:))
         groupingModePopupButton.target = self
         groupingModePopupButton.action = #selector(groupingModeChanged(_:))
 
@@ -575,6 +591,15 @@ final class SettingsView: NSView {
             .receive(on: RunLoop.main)
             .sink { [weak self] value in
                 self?.hoverDelaySlider.doubleValue = value * 1000
+            }
+            .store(in: &cancellables)
+
+        settings.$displayRoutingMode.combineLatest(settings.$displayRoutingExceptions)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] mode, exceptions in
+                self?.routingPopup.selectItem(withTitle: mode.title)
+                self?.routingExceptionsButton.title = "Exceptions (\(exceptions.count))"
+                self?.routingExceptionsButton.isEnabled = mode != .system
             }
             .store(in: &cancellables)
 
@@ -1369,6 +1394,52 @@ final class SettingsView: NSView {
     @objc
     private func showAllHiddenTrayApps(_ sender: NSButton) {
         settings.showAllTrayApps()
+    }
+
+    @objc
+    private func routingModeChanged(_ sender: NSPopUpButton) {
+        let modes = DisplayRoutingMode.allCases
+        guard modes.indices.contains(sender.indexOfSelectedItem) else { return }
+        settings.displayRoutingMode = modes[sender.indexOfSelectedItem]
+    }
+
+    @objc
+    private func showRoutingExceptions(_ sender: NSButton) {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Keep normal placement for", action: nil, keyEquivalent: "")
+        let ids = settings.displayRoutingExceptions
+        if ids.isEmpty {
+            menu.addItem(withTitle: "No exceptions", action: nil, keyEquivalent: "")
+        }
+        for id in ids.sorted() {
+            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+            let name = url.map { FileManager.default.displayName(atPath: $0.path) } ?? id
+            let item = menu.addItem(withTitle: name, action: #selector(removeRoutingException(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = id
+            item.state = .on
+            item.toolTip = "Click to remove this exception"
+        }
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Add Application…", action: #selector(addRoutingException), keyEquivalent: "").target = self
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.minY), in: sender)
+    }
+
+    @objc
+    private func removeRoutingException(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? String { settings.displayRoutingExceptions.remove(id) }
+    }
+
+    @objc
+    private func addRoutingException() {
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.prompt = "Add"
+        guard panel.runModal() == .OK else { return }
+        settings.displayRoutingExceptions.formUnion(panel.urls.compactMap { Bundle(url: $0)?.bundleIdentifier })
     }
 
     @objc

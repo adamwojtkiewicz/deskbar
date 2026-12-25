@@ -136,7 +136,15 @@ final class TaskbarContentView: NSView {
         // Clicking a minimized window parked in the tray runs the same activation path as a task
         // button, so unhide/unminimize/raise and the SM agent-tab case all behave identically.
         runningAppTrayView.activateWindow = { [weak self] windowInfo in
-            self?.activate(windowInfo: windowInfo)
+            guard let self else { return }
+            guard let windowID = windowInfo.cgWindowID, self.smAnnotation(for: windowInfo) == nil else {
+                return self.activate(windowInfo: windowInfo)
+            }
+            ClickedDisplayRouter.shared.click(
+                bundleID: windowInfo.bundleIdentifier,
+                application: NSRunningApplication(processIdentifier: windowInfo.pid),
+                displayID: self.displayID, settings: self.settings, explicitWindow: windowID
+            ) { self.activate(windowInfo: windowInfo) }
         }
         wantsLayer = true
         autoresizingMask = [.width, .height]

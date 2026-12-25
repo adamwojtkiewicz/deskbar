@@ -1,7 +1,7 @@
 import AppKit
 
 class SettingsWindowController: NSWindowController {
-    static let contentSize = NSSize(width: 680, height: 560)
+    static let contentSize = NSSize(width: 700, height: 612)
 
     convenience init(
         settings: TaskbarSettings,

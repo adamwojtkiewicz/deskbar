@@ -6,6 +6,7 @@ final class TrayIconView: NSView {
     private let pinnedAppManager: PinnedAppManager
     private let accessibilityService: AccessibilityService
     private let hideFromTray: (() -> Void)?
+    var onActivate: (() -> Void)?
     private let iconView = NSImageView()
     private let iconSize: CGFloat
 
@@ -52,7 +53,7 @@ final class TrayIconView: NSView {
         }
 
         IconClickFeedback.show(on: iconView)
-        activateApplication()
+        if let onActivate { onActivate() } else { activateApplication() }
     }
 
     override func rightMouseDown(with event: NSEvent) {

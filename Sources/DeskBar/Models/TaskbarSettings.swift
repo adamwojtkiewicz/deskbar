@@ -85,6 +85,18 @@ class TaskbarSettings: ObservableObject {
         didSet { defaults.set(groupingMode.rawValue, forKey: "groupingMode") }
     }
 
+    @Published var displayRoutingMode: DisplayRoutingMode {
+        didSet { defaults.set(displayRoutingMode.rawValue, forKey: "displayRoutingMode") }
+    }
+
+    @Published var displayRoutingExceptions: Set<String> {
+        didSet { defaults.set(displayRoutingExceptions.sorted(), forKey: "displayRoutingExceptions") }
+    }
+
+    func routingMode(for bundleID: String) -> DisplayRoutingMode {
+        displayRoutingExceptions.contains(bundleID) ? .system : displayRoutingMode
+    }
+
     /// Keep every app in the slot it was last dragged to, across restarts. Off by default.
     @Published var keepAppOrder: Bool {
         didSet { defaults.set(keepAppOrder, forKey: "keepAppOrder") }
@@ -272,6 +284,8 @@ class TaskbarSettings: ObservableObject {
         } else {
             groupingMode = .never
         }
+        displayRoutingMode = DisplayRoutingMode(rawValue: defaults.string(forKey: "displayRoutingMode") ?? "") ?? .system
+        displayRoutingExceptions = Set(defaults.stringArray(forKey: "displayRoutingExceptions") ?? [])
         keepAppOrder = defaults.object(forKey: "keepAppOrder") as? Bool ?? false
         dragReorder = defaults.object(forKey: "dragReorder") as? Bool ?? true
         middleClickCloses = defaults.object(forKey: "middleClickCloses") as? Bool ?? true

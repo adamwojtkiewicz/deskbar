@@ -8,7 +8,7 @@ A native macOS taskbar replacement built with Swift and AppKit. Sits at the bott
 
 macOS doesn't have a Windows-style taskbar — the Dock shows apps, not windows. If you work with many windows across multiple apps, switching between them means Cmd+Tab, Mission Control, or clicking through stacks. DeskBar gives you a persistent bottom bar with one button per window, so you always know what's open and can switch with a single click.
 
-Lightweight, native, no external dependencies. Does not modify any system settings or shortcuts.
+This fork supports optional window placement through Rift. The default placement mode works without Rift.
 
 ## Features
 
@@ -22,13 +22,14 @@ Lightweight, native, no external dependencies. Does not modify any system settin
 - **Hover thumbnails** — live window previews via ScreenCaptureKit (requires Screen Recording permission)
 - **Window grouping** — optionally group windows by app with expandable groups
 - **Drag reorder** — rearrange task buttons, pinned items hold position across activations
-- **Stable ordering** — tasks stay where they are, no jarring MRU jumps
-- **Minimized windows stay visible** — dimmed in the taskbar (Windows-style), click to restore
+- **Persistent app order** — optionally remember app positions across launches and share the order across displays
+- **App placement** — open or bring an app to the display where you clicked, with per-app exceptions
+- **Minimized windows** — restore individual windows from the tray
 - **Settings** — configurable full-width/compact layouts, shortcuts, appearance, Dock behavior, launchers, and blacklist
 - **Dock coexistence** — three modes (independent, auto-hide, hidden) with crash-safe restore
 - **Start at login** — LaunchAgent-based, no Developer ID required
 - **Blacklist** — hide apps you don't want in the taskbar
-- **Badge dots** — best-effort notification indicators
+- **Badges** — show a dot or the unread count supplied by the Dock
 - **Smooth animations** — fade in/out on window appear/disappear
 - **Accessibility graceful degradation** — works in reduced mode without AX permission
 
@@ -36,7 +37,7 @@ Lightweight, native, no external dependencies. Does not modify any system settin
 
 ```bash
 # Clone and build
-git clone https://github.com/rajeshgoli/deskbar.git
+git clone https://github.com/adamwojtkiewicz/deskbar.git
 cd deskbar
 swift build -c release
 
@@ -140,17 +141,35 @@ Accessible via the gear icon in the menu bar.
 |-----|---------|
 | General | Start at login, Dock mode |
 | Appearance | DeskBar layout, taskbar height, icon size, font size, max button width, show titles, thumbnail size, reset sliders |
-| Behavior | Hover delay, group by app, drag reorder, middle-click closes, attention/progress indicators, activity mode, show over full-screen, multi-monitor, Alt-Tab / Option-Tab, Apps launcher shortcut |
+| Behavior | App placement and exceptions, fixed app order, unread counts, hover delay, grouping by app or screen side, drag reorder, middle-click closes, attention/progress indicators, activity mode, show over full-screen, multi-monitor, Alt-Tab / Option-Tab, Apps launcher shortcut |
 | Widgets | System resource widget on/off, display pinning, memory/CPU/GPU metric toggles |
 | Launcher | Manage pinned apps |
 | Blacklist | Manage hidden apps |
 
 **Icon size** adjusts taskbar, launcher, and tray icons from 24 to 48 pt. DeskBar leaves 4 pt above and below each icon. If the bar is too short, the slider shows the size in use alongside your selection. Raising the bar restores the selected size automatically.
 
+### App placement with Rift
+
+Choose **Settings → Behavior → App placement**. With two or more displays, this affects pinned app clicks, the running-app tray (including overflow), and minimized window buttons. Ordinary task buttons still address their individual windows.
+
+| Mode | On click |
+|---|---|
+| Default | Use DeskBar's usual launch or activation behavior. |
+| Open on clicked display | Move a newly opened window to the clicked display. Existing windows keep their positions. |
+| Open or move to clicked display | Prefer a window already on the clicked display's active workspace. Otherwise bring one window, preferring the focused or frontmost one, to that display. |
+
+**Exceptions** lists apps that keep normal placement. Choose **Add Application…** to select one or more apps. Click a checked name to remove it. Excluding an app preserves any workspace rule you already have for it.
+
+Placement uses the Homebrew installation of `rift-cli` and global workspaces, tested against the 0.9.4 query format. DeskBar records the display at click time. A window may briefly appear on its original display before Rift moves it. A move changes the window's workspace to the one active on the destination. DeskBar leaves the Rift configuration alone. If Rift is unavailable or cannot uniquely identify the window, DeskBar falls back to normal activation. Unmanaged windows, full-screen surfaces and windows created after the launch timeout may stay on their original display.
+
+### Task buttons
+
+In **Settings → Behavior**, turn on **Keep apps in a fixed order** to keep the order after quitting and reopening an app. Dragging a button updates the shared app order. Turn off **Group windows by screen side** to keep a single row when windows are tiled. **Show unread counts on app icons** checks the Dock approximately every five seconds and requires Accessibility access. An app that supplies only a dot has no count to display.
+
 ## Requirements
 
 - macOS 14.0+
-- No external dependencies — system frameworks only
+- System frameworks for core features. Optional Rift CLI for display placement.
 - No Xcode required — builds with Swift Package Manager
 
 ## Architecture

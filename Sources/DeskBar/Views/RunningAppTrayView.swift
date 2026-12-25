@@ -328,6 +328,7 @@ final class RunningAppTrayView: NSStackView {
                 pinnedAppManager: pinnedAppManager,
                 hideFromTray: hideFromTray
             )
+            iconView.onActivate = { [weak self] in self?.activateTrayApplication(application) }
             applicationIconViews.append(iconView)
             iconsStackView.addArrangedSubview(iconView)
         }
@@ -467,6 +468,17 @@ final class RunningAppTrayView: NSStackView {
             return
         }
 
+        activateTrayApplication(application)
+    }
+
+    private func activateTrayApplication(_ application: TrayApplicationInfo) {
+        ClickedDisplayRouter.shared.click(
+            bundleID: application.bundleIdentifier, application: application.runningApplication,
+            displayID: displayID, settings: settings
+        ) { self.activateNormally(application) }
+    }
+
+    private func activateNormally(_ application: TrayApplicationInfo) {
         switch TrayActivationPlanner.action(
             bundleIdentifier: application.bundleIdentifier,
             hasAnyWindows: hasAnyApplicationWindows(for: application)

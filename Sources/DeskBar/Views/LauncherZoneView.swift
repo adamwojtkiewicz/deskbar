@@ -185,6 +185,7 @@ final class LauncherZoneView: NSStackView {
 
             let buttonView = LauncherZoneButtonView(
                 pinnedApp: pinnedApp,
+                displayID: displayID,
                 visibleLocalWindows: visibleLocalWindows,
                 runningApplication: runningApp,
                 settings: settings,
@@ -313,6 +314,7 @@ private final class LauncherZoneButtonView: NSView, NSDraggingSource {
     }
 
     private let pinnedApp: PinnedApp
+    private let displayID: CGDirectDisplayID
     private let visibleLocalWindows: [WindowInfo]
     private let runningApplication: NSRunningApplication?
     private let settings: TaskbarSettings
@@ -344,6 +346,7 @@ private final class LauncherZoneButtonView: NSView, NSDraggingSource {
 
     init(
         pinnedApp: PinnedApp,
+        displayID: CGDirectDisplayID,
         visibleLocalWindows: [WindowInfo],
         runningApplication: NSRunningApplication?,
         settings: TaskbarSettings,
@@ -354,6 +357,7 @@ private final class LauncherZoneButtonView: NSView, NSDraggingSource {
         unpinHandler: @escaping () -> Void
     ) {
         self.pinnedApp = pinnedApp
+        self.displayID = displayID
         self.visibleLocalWindows = visibleLocalWindows
         self.runningApplication = runningApplication
         self.settings = settings
@@ -427,6 +431,13 @@ private final class LauncherZoneButtonView: NSView, NSDraggingSource {
 
         IconClickFeedback.show(on: iconView)
 
+        ClickedDisplayRouter.shared.click(
+            bundleID: pinnedApp.bundleIdentifier, application: runningApplication,
+            displayID: displayID, settings: settings, performDefault: handlePrimaryClick
+        )
+    }
+
+    private func handlePrimaryClick() {
         switch actionForPrimaryClick() {
         case .launchApplication:
             launchApplication()
@@ -846,7 +857,10 @@ private final class LauncherZoneButtonView: NSView, NSDraggingSource {
 
     @objc
     private func openApplication(_ sender: Any?) {
-        launchApplication()
+        ClickedDisplayRouter.shared.click(
+            bundleID: pinnedApp.bundleIdentifier, application: runningApplication,
+            displayID: displayID, settings: settings, performDefault: launchApplication
+        )
     }
 
     @objc
